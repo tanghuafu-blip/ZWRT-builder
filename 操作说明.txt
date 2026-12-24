@@ -1,36 +1,59 @@
-操作说明（覆盖即用）
-====================
+操作说明（v3，覆盖即用，跟上游自动更新）
+============================================
 
-一、覆盖进 tanghuafu-blip/ZWRT-builder 根目录
-   本次覆盖 4 类文件：
+一、这次改了什么（相对 v2）
+   1) configs/external-packages.conf
+      新增两条第三方仓库，构建时自动拉上游最新提交，不用把源码塞进本仓库：
+        gdy666-lucky    https://github.com/gdy666/luci-app-lucky.git main      -> lucky + luci-app-lucky
+        anotha-vantage  https://github.com/anothaDev/luci-theme-vantage.git     -> luci-theme-vantage + luci-app-vantage
+      原来那条 zwrt-custom 保持不动（本仓库自己的两个包）。
 
-   configs/external-packages.conf        指向本仓库 tanghuafu-blip/ZWRT-builder.git main
-   configs/zte_f7005mv3.config           加了 lucky / vantage / rustdesk-server / openvpn-8894 的 =y
-   custom-packages/                      新增：openvpn-8894、rustdesk-server 两个包
-   .github/workflows/build-firmware.yml  PAGES_URL 改成 https://tanghuafu-blip.github.io/ZWRT-builder
-   scripts/gen-apk-repo-list.py          随 base-url 参数，无需改内容（保持上游最新）
-   scripts/build-pages-site.py           站点内链接域名改成 tanghuafu-blip
-   scripts/stage-apk-repo.sh             站点根地址改成 tanghuafu-blip
+   2) configs/zte_f7005mv3.config
+      - rustdesk-server 改名 rustdesk-server-helper（feeds 里已有同名 rustdesk-server，会撞名）
+      - 显式关掉 7 个在 linux-7.3.10 上编不过的 feeds 包：
+        macremapper / netatop / open-app-filter / libpfring / ovpn-dco / jool / fibocom-qmi-wwan
 
-   注意：ghcr.io/nattsu39/zwrt-build-env:ubuntu24.04 故意保留不动，
-   那是公共编译镜像，改了会拉不到镜像导致每个 job 失败。
+   3) configs/kmod-exclusions.conf
+      同步加了 pkg: 裁剪规则（双保险，防止 defconfig 又把它们拉回 =m）
 
-二、提交并触发
-   git add configs custom-packages .github scripts
-   git commit -m "custom packages + own pages domain"
+   4) custom-packages/
+      rustdesk-server/ -> rustdesk-server-helper/（只是目录和包名变，装进去的
+      /etc/init.d/rustdesk-server、/usr/bin/rustdesk-fetch 都不变，用法照旧）
+
+   其余文件（build-firmware.yml 的 PAGES_URL、scripts/*）与 v2 相同，已是最新。
+
+二、覆盖 + 提交
+   把本目录内容整体覆盖到 tanghuafu-blip/ZWRT-builder 根目录，注意：
+   - .github 是隐藏目录，Windows 资源管理器里要勾“显示隐藏项目”，否则又会漏传
+   - 覆盖后确认这 5 个路径都在：configs/、custom-packages/、.github/workflows/build-firmware.yml、
+     scripts/build-pages-site.py、scripts/stage-apk-repo.sh
+
+   git add -A
+   git commit -m "custom packages: lucky+vantage from upstream, rustdesk helper, prune broken kmods"
    git push
 
-   gh workflow run build-firmware.yml -R tanghuafu-blip/ZWRT-builder -f target=zte_f7005mv3
+三、触发编译
+   gh workflow run build-firmware.yml -R tanghuafu-blip/ZWRT-builder \
+     -f target=zte_f7005mv3 -f wifi_driver=none -f zwrt_ref=next \
+     -f publish_release=true -f publish_apk_repo=true
+   （或者网页 Actions -> build-firmware -> Run workflow，参数同上）
 
-三、刷进固件后的在线源地址
-   /etc/apk/repositories.d/zwrt-builder.list 里会是
-     https://tanghuafu-blip.github.io/ZWRT-builder/
-   前提是 Pages 已启用（Source = GitHub Actions），并且该 run 的 deploy-pages 成功。
+四、日志里要看到的成功标志
+   [OK] Installed zwrt-custom@xxxxxxx -> package/custom/{openvpn-8894 rustdesk-server-helper}
+   [OK] Installed gdy666-lucky@xxxxxxx -> package/custom/{lucky luci-app-lucky}
+   [OK] Installed anotha-vantage@xxxxxxx -> package/custom/{luci-app-vantage luci-theme-vantage ...}
+   effective config 里同时有：
+     CONFIG_PACKAGE_lucky=y / luci-app-lucky=y / luci-theme-vantage=y / luci-app-vantage=y
+     CONFIG_PACKAGE_rustdesk-server-helper=y / openvpn-8894=y
+   并且不再出现 "ERROR: package/feeds/packages/xxx failed to build"
 
-四、校验
-   编译日志：
-     [OK] Installed zwrt-custom@xxxxxxxx -> package/custom/{openvpn-8894,rustdesk-server,...}
-   站点：
+五、以后跟上游
+   不用改任何东西：每次跑 workflow 都会重新解析 next 分支 + 两个第三方仓库的最新提交。
+   如果哪天上游又改了内核、别的包编不过，只要看日志里那一行 "ERROR: package/... failed to build"，
+   把包名加进 configs/kmod-exclusions.conf 的 pkg: 列表，并在 zte_f7005mv3.config 里补一行
+   # CONFIG_PACKAGE_<包名> is not set 即可。
+
+六、刷进固件后的在线源
+   /etc/apk/repositories.d/zwrt-builder.list
      https://tanghuafu-blip.github.io/ZWRT-builder/
-   设备端：
-     wget -qO- https://tanghuafu-blip.github.io/ZWRT-builder/zwrt-builder.list
+   前提：Settings -> Pages 的 Source = GitHub Actions，且该 run 的 deploy 成功。
