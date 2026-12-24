@@ -1,0 +1,36 @@
+操作说明（覆盖即用）
+====================
+
+一、覆盖进 tanghuafu-blip/ZWRT-builder 根目录
+   本次覆盖 4 类文件：
+
+   configs/external-packages.conf        指向本仓库 tanghuafu-blip/ZWRT-builder.git main
+   configs/zte_f7005mv3.config           加了 lucky / vantage / rustdesk-server / openvpn-8894 的 =y
+   custom-packages/                      新增：openvpn-8894、rustdesk-server 两个包
+   .github/workflows/build-firmware.yml  PAGES_URL 改成 https://tanghuafu-blip.github.io/ZWRT-builder
+   scripts/gen-apk-repo-list.py          随 base-url 参数，无需改内容（保持上游最新）
+   scripts/build-pages-site.py           站点内链接域名改成 tanghuafu-blip
+   scripts/stage-apk-repo.sh             站点根地址改成 tanghuafu-blip
+
+   注意：ghcr.io/nattsu39/zwrt-build-env:ubuntu24.04 故意保留不动，
+   那是公共编译镜像，改了会拉不到镜像导致每个 job 失败。
+
+二、提交并触发
+   git add configs custom-packages .github scripts
+   git commit -m "custom packages + own pages domain"
+   git push
+
+   gh workflow run build-firmware.yml -R tanghuafu-blip/ZWRT-builder -f target=zte_f7005mv3
+
+三、刷进固件后的在线源地址
+   /etc/apk/repositories.d/zwrt-builder.list 里会是
+     https://tanghuafu-blip.github.io/ZWRT-builder/
+   前提是 Pages 已启用（Source = GitHub Actions），并且该 run 的 deploy-pages 成功。
+
+四、校验
+   编译日志：
+     [OK] Installed zwrt-custom@xxxxxxxx -> package/custom/{openvpn-8894,rustdesk-server,...}
+   站点：
+     https://tanghuafu-blip.github.io/ZWRT-builder/
+   设备端：
+     wget -qO- https://tanghuafu-blip.github.io/ZWRT-builder/zwrt-builder.list

@@ -1,0 +1,43 @@
+#!/bin/sh
+# rustdesk-fetch: download hbbs / hbbr matching current arch into /usr/bin/rustdesk
+# env: RD_VER=latest | <release tag like 1.4.2>
+
+DEST="/usr/bin/rustdesk"
+VER="${RD_VER:-latest}"
+
+case "$(uname -m)" in
+	aarch64|arm64)       BIN="arm64v8" ;;
+	armv7l|armv7)        BIN="armv7" ;;
+	armv6l)              BIN="armv6" ;;
+	x86_64|amd64)        BIN="amd64" ;;
+	i386|i486|i586|i686) BIN="x86_32" ;;
+	*) echo "rustdesk-fetch: unsupported arch $(uname -m)"; exit 1 ;;
+esac
+
+if [ "$VER" = "latest" ]; then
+	URL="https://github.com/rustdesk/rustdesk-server/releases/latest/download/rustdesk-server-linux-${BIN}.zip"
+else
+	URL="https://github.com/rustdesk/rustdesk-server/releases/download/${VER}/rustdesk-server-linux-${BIN}.zip"
+fi
+
+TMP="$(mktemp -d)" || exit 1
+trap 'rm -rf "$TMP"' EXIT
+
+echo "rustdesk-fetch: $URL"
+curl -fsSL --retry 3 --retry-delay 2 -o "$TMP/rd.zip" "$URL" || {
+	echo "rustdesk-fetch: download failed"
+	exit 1
+}
+
+unzip -o -q "$TMP/rd.zip" -d "$TMP" || {
+	echo "rustdesk-fetch: unzip failed"
+	exit 1
+}
+
+mkdir -p "$DEST"
+cp -f "$TMP/hbbs" "$DEST/hbbs" || exit 1
+cp -f "$TMP/hbbr" "$DEST/hbbr" || exit 1
+chmod 755 "$DEST/hbbs" "$DEST/hbbr"
+
+echo "rustdesk-fetch: installed $DEST/hbbs $DEST/hbbr"
+exit 0

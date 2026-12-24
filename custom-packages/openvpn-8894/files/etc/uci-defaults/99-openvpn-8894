@@ -1,0 +1,4 @@
+#!/bin/sh
+chmod 0755 /etc/init.d/openvpn-8894 2>/dev/null
+/etc/init.d/openvpn-8894 enable
+exit 0

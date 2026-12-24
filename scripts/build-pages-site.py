@@ -959,7 +959,7 @@ def main() -> int:
     ap.add_argument("--site-dir", required=True)
     ap.add_argument("--devices", required=True, help="Path to configs/devices.json")
     ap.add_argument("--base-url", required=True)
-    ap.add_argument("--builder-repo", required=True, help="e.g. Nattsu39/ZWRT-builder")
+    ap.add_argument("--builder-repo", required=True, help="e.g. tanghuafu-blip/ZWRT-builder")
     ap.add_argument("--upstream-repo", default="fxfall/ZWRT")
     ap.add_argument("--upstream-branch", default="next")
     ap.add_argument("--profile", required=True)

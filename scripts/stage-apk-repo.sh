@@ -42,7 +42,7 @@ if [ -f "${SRC_ROOT}/public-key.pem" ]; then
   cp -a "${SRC_ROOT}/public-key.pem" "${SITE_DIR}/public-key.pem"
 fi
 
-BUILDER_REPO="${GH_REPO:-${GITHUB_REPOSITORY:-Nattsu39/ZWRT-builder}}"
+BUILDER_REPO="${GH_REPO:-${GITHUB_REPOSITORY:-tanghuafu-blip/ZWRT-builder}}"
 BUILDER_SHA="${GITHUB_SHA:-}"
 BUILDER_REF="${GITHUB_REF_NAME:-main}"
 RUN_ID="${GITHUB_RUN_ID:-}"
